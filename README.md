@@ -19,11 +19,30 @@ A premium e-commerce experience built with React, featuring a mega menu, categor
 3. Run the app (client + API server concurrently):
    `npm run dev`
 
+## Docker
+
+Build and run the application:
+
+```bash
+docker build -t retail-demo .
+docker run --env-file .env -p 5000:5000 retail-demo
+```
+
+The image copies `res/img` and `res/video` into `public/img` and `public/video` before the production build. These assets are also included in `dist`. Local images are served before the image proxy; missing images still use the proxy. The image directory is large, so builds require extra time and disk space.
+
+Pass browser configuration, such as `FIREBASE_PROJECT_ID`, `AMPLIENCE_HUB_NAME`, and `GA_MEASUREMENT_ID`, using `docker build --build-arg NAME=value`. The Dockerfile lists the supported browser build arguments. These values are embedded in the client bundle and are public. Pass server credentials at runtime with `--env-file` or your deployment platform's secret manager; do not pass them as build arguments. See [.env.example](.env.example) for integration configuration.
+
+The server listens on port 5000 by default; set `PORT` and adjust the published port if needed. Production cart WebSockets use the browser's host by default. Set the `REACT_APP_API_URL` build argument only for a separate WebSocket host, and configure any reverse proxy to forward WebSocket upgrades.
+
+Carts and WebSocket subscriptions are stored in memory. Restarting the container loses them, and multiple replicas do not share them. Use shared storage and messaging before relying on persistence or multiple replicas.
+
 ## Scripts
 
 - `npm run dev` – run the API server and the webpack dev server together
 - `npm run server` – run only the Express API server
 - `npm run client` – run only the webpack dev server
+- `npm run server:prod` – start Express and serve the built client; set `NODE_ENV=production` in the environment
+- `npm run client:prod` – build the production client
 - `npm run build` – production build to `dist/`
 - `npm run preview` – serve the production build locally
 - `npm run deploy` – build and publish to GitHub Pages

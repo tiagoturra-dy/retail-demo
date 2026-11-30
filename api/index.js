@@ -912,6 +912,8 @@ app.delete('/api/carts/:id', (req, res) => {
   }
 });
 
+app.use('/img', express.static(path.join(__dirname, '..', 'dist', 'img')));
+
 app.get('/img/*', async (req, res) => {
   try {
     const imagePath = req.params[0];
@@ -935,12 +937,13 @@ app.get('/img/*', async (req, res) => {
   }
 });
 
-// Serve the Webpack 'dist' folder (Production)
-app.use(express.static(path.join(__dirname, 'dist')));
+app.use(express.static(path.join(__dirname, '..', 'dist')));
 
-// Catch-all to support React Router
 app.get('*', (req, res) => {
-  res.status(500).json({ error: "Internal Server Error" });
+  if (req.path === '/api' || req.path.startsWith('/api/') || req.path === '/img' || req.path.startsWith('/img/') || path.extname(req.path)) {
+    return res.sendStatus(404);
+  }
+  res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
 });
 
 // DY Web Push opt-in
@@ -1199,8 +1202,8 @@ app.post('/api/email/opt-out', async (req, res) => {
   }
 });
 
-if (process.env.NODE_ENV !== 'production') {
-  const PORT = 5000;
+if (process.env.NODE_ENV !== 'production' || process.env.START_SERVER === 'true' || (process.argv[1] && path.resolve(process.argv[1]) === __filename)) {
+  const PORT = process.env.PORT || 5000;
   
   // Create HTTP server
   const server = createServer(app);

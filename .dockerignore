@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+build
+coverage
+.env*
+.dev.vars*
+*.log
+*.bkp
+res/*
+!res/img
+!res/img/**
+!res/video
+!res/video/**

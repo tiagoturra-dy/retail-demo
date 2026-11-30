@@ -15,18 +15,14 @@ export const useCartWebSocket = (cartId, onCartUpdate) => {
   }, [onCartUpdate]);
 
   const getWebSocketUrl = useCallback(() => {
-    // In production, use env var for backend URL; in dev, use localhost:5000
     const isProduction = process.env.NODE_ENV === 'production';
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     
     if (isProduction) {
-      // Production: use backend URL from env var
       const backendUrl = process.env.REACT_APP_API_URL;
       if (!backendUrl) {
-        console.warn('[useCartWebSocket] REACT_APP_API_URL not configured. WebSocket will fail on production.');
-        return null;
+        return `${protocol}//${window.location.host}`;
       }
-      // Remove protocol if present, add wss
       const host = backendUrl.replace(/^https?:\/\//, '').replace(/^wss?:\/\//, '');
       return `${protocol}//${host}`;
     } else {
