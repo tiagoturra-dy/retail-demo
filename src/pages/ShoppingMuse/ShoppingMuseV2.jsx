@@ -44,7 +44,30 @@ const CONSTANTS = {
   FALLBACK_BOT_MESSAGE: 'I\'m sorry, I couldn\'t find a specific answer for that. How else can I help you?',
 };
 
-const MuseCarousel = ({ slots, onProductSelect, selectedProducts, onNavigate, emblaApiRef }) => {
+const getProductSizes = (product) => {
+  const sizes = product['type:array:sizes'];
+  return Array.isArray(sizes) ? sizes.filter(Boolean) : [];
+};
+
+const SizeSelect = ({ product, selectedSize, onSizeChange }) => {
+  const sizes = getProductSizes(product);
+  if (sizes.length === 0) return null;
+  return (
+    <select
+      className={styles.sizeSelect}
+      value={selectedSize || ''}
+      onChange={(e) => onSizeChange(product, e.target.value)}
+      aria-label={`Size for ${product.name}`}
+    >
+      <option value="">Select size</option>
+      {sizes.map((size) => (
+        <option key={size} value={size}>{`US ${size}`}</option>
+      ))}
+    </select>
+  );
+};
+
+const MuseCarousel = ({ slots, onProductSelect, selectedProducts, selectedSizes, onSizeChange, onNavigate, emblaApiRef }) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     align: 'start',
     containScroll: 'trimSnaps',
@@ -82,6 +105,7 @@ const MuseCarousel = ({ slots, onProductSelect, selectedProducts, onNavigate, em
                   onNavigate={onNavigate}
                   hideAddToCart={true}
                 />
+                <SizeSelect product={product} selectedSize={selectedSizes?.[productKey]} onSizeChange={onSizeChange} />
                 <button
                   className={`${styles.selectButton} ${isSelected ? styles.selectButtonActive : ''}`}
                   onClick={(e) => handleSelectToggle(e, product)}
@@ -99,7 +123,7 @@ const MuseCarousel = ({ slots, onProductSelect, selectedProducts, onNavigate, em
   );
 };
 
-const MuseProductList = ({ slots, onProductSelect, selectedProducts, onNavigate }) => {
+const MuseProductList = ({ slots, onProductSelect, selectedProducts, selectedSizes, onSizeChange, onNavigate }) => {
   const handleSelectToggle = useCallback((e, product) => {
     e.stopPropagation();
     onProductSelect && onProductSelect(product);
@@ -119,6 +143,7 @@ const MuseProductList = ({ slots, onProductSelect, selectedProducts, onNavigate 
               onNavigate={onNavigate}
               hideAddToCart={true}
             />
+            <SizeSelect product={product} selectedSize={selectedSizes?.[productKey]} onSizeChange={onSizeChange} />
             <button
               className={`${styles.selectButton} ${isSelected ? styles.selectButtonActive : ''}`}
               onClick={(e) => handleSelectToggle(e, product)}
@@ -134,7 +159,7 @@ const MuseProductList = ({ slots, onProductSelect, selectedProducts, onNavigate 
   );
 };
 
-const MuseWidgetBlock = ({ widget, onProductSelect, selectedProducts, onNavigate, museResults }) => {
+const MuseWidgetBlock = ({ widget, onProductSelect, selectedProducts, selectedSizes, onSizeChange, onNavigate, museResults }) => {
   const emblaApiRef = useRef(null);
   const showList = museResults === 'list';
 
@@ -163,6 +188,8 @@ const MuseWidgetBlock = ({ widget, onProductSelect, selectedProducts, onNavigate
           slots={widget.slots}
           onProductSelect={onProductSelect}
           selectedProducts={selectedProducts}
+          selectedSizes={selectedSizes}
+          onSizeChange={onSizeChange}
           onNavigate={onNavigate}
         />
       ) : (
@@ -170,6 +197,8 @@ const MuseWidgetBlock = ({ widget, onProductSelect, selectedProducts, onNavigate
           slots={widget.slots}
           onProductSelect={onProductSelect}
           selectedProducts={selectedProducts}
+          selectedSizes={selectedSizes}
+          onSizeChange={onSizeChange}
           onNavigate={onNavigate}
           emblaApiRef={emblaApiRef}
         />
@@ -335,6 +364,7 @@ export const ShoppingMuseV2 = () => {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isLiveMic, setIsLiveMic] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState([]);
+  const [selectedSizes, setSelectedSizes] = useState({});
   const [ttsState, setTtsState] = useState(null);
   const [homeProducts, setHomeProducts] = useState([]);
   const [isLoadingHomeProducts, setIsLoadingHomeProducts] = useState(false);
@@ -541,6 +571,11 @@ export const ShoppingMuseV2 = () => {
     });
   }, []);
 
+  const handleSizeChange = useCallback((product, size) => {
+    const productKey = product.id || product.sku;
+    setSelectedSizes(prev => ({ ...prev, [productKey]: size }));
+  }, []);
+
   const handleCompare = useCallback(() => {
     const names = selectedProducts.map(p => p.name).join(', ');
     const query = `Compare: ${names}`;
@@ -562,6 +597,18 @@ export const ShoppingMuseV2 = () => {
   const handleAddToCart = useCallback(async () => {
     if (selectedProducts.length === 0) return;
 
+    const needsSize = selectedProducts.filter(p => getProductSizes(p).length > 0 && !selectedSizes[p.id || p.sku]);
+    if (needsSize.length > 0) {
+      setMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        type: 'bot',
+        text: `Please choose a size for ${needsSize.map(p => p.name).join(', ')} before adding to cart.`,
+        blocks: [],
+        timestamp: new Date()
+      }]);
+      return;
+    }
+
     setIsAddingToCart(true);
 
     // Track the add to cart action
@@ -580,7 +627,10 @@ export const ShoppingMuseV2 = () => {
       // Send add to cart request to Muse without redirecting
       // Cart will be updated by external service via WebSocket
       const response = await personalizationService.getMuseResponseV2({
-        query: `Add items to cart: ${selectedProducts.map(p => `${p.sku} (${p.name})`).join(', ')}`,
+        query: `Add items to cart: ${selectedProducts.map(p => {
+          const size = selectedSizes[p.id || p.sku];
+          return `${p.sku} (${p.name}${size ? `, size US ${size}` : ''})`;
+        }).join(', ')}`,
         cart,
         cartId,
         action: 'addToCart'
@@ -600,6 +650,7 @@ export const ShoppingMuseV2 = () => {
 
       // Deselect all products after adding to cart
       setSelectedProducts([]);
+      setSelectedSizes({});
     } catch (error) {
       console.error('Error adding to cart via Muse:', error);
       const errorMessage = {
@@ -617,7 +668,7 @@ export const ShoppingMuseV2 = () => {
       // Checkout never see a stale/empty cart without requiring a manual refresh.
       reconcileCartFromServer();
     }
-  }, [selectedProducts, cart, cartId, syncCartFromServer, reconcileCartFromServer]);
+  }, [selectedProducts, selectedSizes, cart, cartId, syncCartFromServer, reconcileCartFromServer]);
 
   useEffect(() => {
     document.body.style.overflow = isMuseOpen ? 'hidden' : '';
@@ -737,6 +788,7 @@ export const ShoppingMuseV2 = () => {
     setTtsState(null);
     setMessages([]);
     setSelectedProducts([]);
+    setSelectedSizes({});
     lastProcessedQueryRef.current = null;
     resetGroq();
     clearMuseChat();
@@ -851,6 +903,8 @@ export const ShoppingMuseV2 = () => {
                                     }}
                                     onProductSelect={handleProductSelect}
                                     selectedProducts={selectedProducts}
+                                    selectedSizes={selectedSizes}
+                                    onSizeChange={handleSizeChange}
                                     onNavigate={handleClose}
                                     museResults={museResults}
                                   />
@@ -868,6 +922,8 @@ export const ShoppingMuseV2 = () => {
                                           }}
                                           onProductSelect={handleProductSelect}
                                           selectedProducts={selectedProducts}
+                                          selectedSizes={selectedSizes}
+                                          onSizeChange={handleSizeChange}
                                           onNavigate={handleClose}
                                           museResults={museResults}
                                         />

@@ -20,9 +20,8 @@ export const useCartWebSocket = (cartId, onCartUpdate) => {
     
     if (isProduction) {
       const backendUrl = process.env.REACT_APP_API_URL;
-      if (!backendUrl) {
-        return `${protocol}//${window.location.host}`;
-      }
+      // Vercel serverless can't host WebSockets
+      if (!backendUrl) return null;
       const host = backendUrl.replace(/^https?:\/\//, '').replace(/^wss?:\/\//, '');
       return `${protocol}//${host}`;
     } else {

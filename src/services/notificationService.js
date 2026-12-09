@@ -22,6 +22,7 @@ async function callDyPushEndpoint(action, token) {
  * Returns null if permission is denied or unsupported.
  */
 export async function requestNotificationPermission() {
+  if (!messaging || !VAPID_KEY) return null;
   if (!('Notification' in window)) {
     console.warn('This browser does not support notifications.');
     return null;
@@ -63,5 +64,6 @@ export async function revokeNotificationPermission() {
  * @returns unsubscribe function
  */
 export function onForegroundMessage(callback) {
+  if (!messaging) return () => {};
   return onMessage(messaging, callback);
 }
