@@ -118,6 +118,14 @@ export const Helper = {
     const fee = Number(window.__dyRuntimeConfig?.config?.shipping?.fee);
     return Number.isFinite(fee) ? fee : 15;
   },
+  getFastDeliveryRate: () => {
+    const rate = Number(window.__dyRuntimeConfig?.config?.shipping?.fastDeliveryRate);
+    return Number.isFinite(rate) ? rate : 25;
+  },
+  getScheduledDeliveryRate: () => {
+    const rate = Number(window.__dyRuntimeConfig?.config?.shipping?.scheduledDeliveryRate);
+    return Number.isFinite(rate) ? rate : 10;
+  },
   getPublicIpAddress: async () => {
     try {
       const response = await fetch('https://api.ipify.org/?format=json')

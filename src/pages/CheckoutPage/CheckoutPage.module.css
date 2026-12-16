@@ -94,8 +94,84 @@
           gap: 0.75rem;
 
           & .paymentLabel {
-            font-size: 0.875rem;
-            color: var(--color-zinc-700);
+            display: flex;
+            flex-direction: column;
+            font-size: 0.9375rem;
+            color: var(--color-zinc-900);
+
+            & .cardNumber {
+              font-size: 0.875rem;
+              color: var(--color-zinc-500);
+            }
+          }
+        }
+      }
+
+      & .shippingBox {
+        border: 1px solid var(--color-zinc-300);
+        margin: 0;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        & .infoBoxLabel {
+          font-size: 20px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          padding: 0 0.25rem;
+        }
+
+        & .shippingOption {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.75rem 1rem;
+          border: 1px solid var(--color-zinc-300);
+          border-radius: 8px;
+          cursor: pointer;
+
+          &:hover {
+            background-color: var(--color-zinc-50);
+          }
+
+          &:has(input:focus-visible) {
+            outline: 2px solid var(--color-zinc-900);
+            outline-offset: 2px;
+          }
+
+          &.shippingSelected {
+            border-color: var(--color-zinc-900);
+          }
+
+          &.shippingDisabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+
+          & input {
+            accent-color: var(--color-zinc-900);
+          }
+
+          & .shippingText {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+          }
+
+          & .shippingName {
+            font-size: 0.9rem;
+            font-weight: 600;
+          }
+
+          & .shippingDesc {
+            font-size: 0.8125rem;
+            color: var(--color-zinc-500);
+          }
+
+          & .shippingPrice {
+            font-size: 0.9rem;
+            font-weight: 700;
           }
         }
       }
@@ -304,6 +380,11 @@
       flex-direction: column;
       gap: 0.75rem;
       margin-top: 1.25rem;
+      align-items: stretch;
+
+      & > button:not(.buyNowBtn) {
+        align-self: center;
+      }
 
       @media (min-width: 1024px) {
         display: none;

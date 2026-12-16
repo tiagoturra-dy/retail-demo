@@ -7,6 +7,7 @@ import { Star } from 'lucide-react';
 import { personalizationService } from '../../services/personalizationService';
 import { AddToCartButton } from '../../components/AddToCartButton/AddToCartButton';
 import { AddToWishlistButton } from '../../components/AddToWishlistButton/AddToWishlistButton';
+import { ClickToPayButton } from '../../components/ClickToPayButton/ClickToPayButton';
 import styles from './ProductDetailPage.module.css';
 import { Helper } from '../../helpers/helper';
 import { RecsCarousel } from '../../components/RecsCarousel/RecsCarousel';
@@ -168,6 +169,10 @@ export const ProductDetailPage = () => {
               className={styles.pdpAddToCartBtn}
               iconClass={styles.pdpAddToCartIcon}
               showText={true}
+            />
+            <ClickToPayButton
+              items={[{ id: product.sku || product.id, ...product, image: product.image_url, quantity }]}
+              size={110}
             />
           </div>
 

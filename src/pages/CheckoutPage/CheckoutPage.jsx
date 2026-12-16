@@ -6,7 +6,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { checkoutService } from '../../services/checkoutService';
 import { Helper } from '../../helpers/helper';
-import { MastercardClickToPayLogo } from '../../icons/MastercardClickToPayLogo/MastercardClickToPayLogo';
+import { CreditCardArt } from '../../icons/CreditCardArt/CreditCardArt';
+import { ClickToPayButton } from '../../components/ClickToPayButton/ClickToPayButton';
 import styles from './CheckoutPage.module.css';
 import { gaPurchase } from '../../lib/gaEvents';
 
@@ -23,18 +24,29 @@ const DEFAULT_ADDRESS = {
 
 export const CheckoutPage = () => {
   const navigate = useNavigate();
-  const { cart, subtotal, shippingFee, totalPrice, clearCart } = useCart();
+  const { cart, subtotal, clearCart } = useCart();
   const { user } = useAuth();
   const { formatPrice } = useCurrency();
   const [promoOpen, setPromoOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [shippingMethod, setShippingMethod] = useState('free');
+
+  const freeEligible = subtotal >= Helper.getFreeShippingThreshold();
+  const shippingOptions = [
+    { id: 'free', label: 'Free shipping', description: `Free on orders over ${formatPrice(Helper.getFreeShippingThreshold())}`, fee: 0, disabled: !freeEligible },
+    { id: 'fast', label: 'Same-day delivery', description: 'Delivered today', fee: Helper.getFastDeliveryRate() },
+    { id: 'scheduled', label: 'Scheduled delivery', description: 'Pick a delivery window', fee: Helper.getScheduledDeliveryRate() },
+  ];
+  const selectedOption = shippingOptions.find(o => o.id === shippingMethod && !o.disabled)
+    || shippingOptions.find(o => !o.disabled);
+  const shippingFee = selectedOption.fee;
 
   const taxes = parseFloat((subtotal * 0.02).toFixed(2));
   const total = parseFloat((subtotal + taxes + shippingFee).toFixed(2));
 
   const userAddress = user
     ? {
-        name: user.Name || user.name || DEFAULT_ADDRESS.name,
+        name: DEFAULT_ADDRESS.name,
         address1: DEFAULT_ADDRESS.address1,
         city: DEFAULT_ADDRESS.city,
         state: DEFAULT_ADDRESS.state,
@@ -81,6 +93,31 @@ export const CheckoutPage = () => {
               </div>
             </div>
 
+            {/* Shipping */}
+            <fieldset className={styles.shippingBox}>
+              <legend className={styles.infoBoxLabel}>SHIPPING</legend>
+              {shippingOptions.map(option => (
+                <label
+                  key={option.id}
+                  className={`${styles.shippingOption} ${selectedOption.id === option.id ? styles.shippingSelected : ''} ${option.disabled ? styles.shippingDisabled : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="shipping"
+                    value={option.id}
+                    checked={selectedOption.id === option.id}
+                    disabled={option.disabled}
+                    onChange={() => setShippingMethod(option.id)}
+                  />
+                  <span className={styles.shippingText}>
+                    <span className={styles.shippingName}>{option.label}</span>
+                    <span className={styles.shippingDesc}>{option.description}</span>
+                  </span>
+                  <span className={styles.shippingPrice}>{option.fee === 0 ? 'FREE' : formatPrice(option.fee)}</span>
+                </label>
+              ))}
+            </fieldset>
+
             {/* Payment */}
             <div className={styles.infoBox}>
               <div className={styles.infoBoxHeader}>
@@ -88,8 +125,11 @@ export const CheckoutPage = () => {
                 <button className={styles.changeBtn}>CHANGE</button>
               </div>
               <div className={styles.paymentContent}>
-                <MastercardClickToPayLogo />
-                <span className={styles.paymentLabel}>Mastercard Click to Pay</span>
+                <CreditCardArt width={64} last4="1234" />
+                <span className={styles.paymentLabel}>
+                  <span className={styles.cardType}>Mastercard</span>
+                  <span className={styles.cardNumber}>•••• 1234</span>
+                </span>
               </div>
             </div>
 
@@ -119,6 +159,7 @@ export const CheckoutPage = () => {
               >
                 {isProcessing ? 'PROCESSING...' : 'BUY NOW'}
               </button>
+              <ClickToPayButton items={cart} shippingFee={shippingFee} onComplete={clearCart} size={110} />
             </div>
           </div>
 
@@ -129,7 +170,7 @@ export const CheckoutPage = () => {
               {cart.map((item, i) => (
                 <div key={item.id} className={`${styles.checkoutItem} ${i < cart.length - 1 ? styles.checkoutItemBorder : ''}`}>
                   <img
-                    src={Helper.getProductImage(item.image)}
+                    src={Helper.getProductImage(item.image_url || item.image)}
                     alt={item.name}
                     className={styles.itemImage}
                   />
@@ -186,6 +227,7 @@ export const CheckoutPage = () => {
           >
             {isProcessing ? 'PROCESSING...' : 'BUY NOW'}
           </button>
+          <ClickToPayButton items={cart} shippingFee={shippingFee} onComplete={clearCart} size={140} />
           <Link to="/cart" className={styles.returnBtnMobile}>
             <ArrowLeft size={14} /> RETURN TO CART
           </Link>

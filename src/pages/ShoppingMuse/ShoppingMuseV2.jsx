@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, RotateCcw, SendHorizontal, Check, ArrowRight } from 'lucide-react';
+import { X, RotateCcw, SendHorizontal, Check, ArrowRight, Lock } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useMuse } from '../../context/MuseContext';
@@ -17,6 +17,7 @@ import { MicButton } from '../../components/MicButton/MicButton';
 import { LiveMicButton } from '../../components/LiveMicButton/LiveMicButton';
 import { MuseIcon } from '../../icons/MuseIcon/MuseIcon';
 import { AddToBagIcon } from '../../icons/AddToBagIcon/AddToBagIcon';
+import { MuseCheckout } from './MuseCheckout';
 import { QuickActionsBar } from '../../components/QuickActionsBar/QuickActionsBar';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
@@ -368,6 +369,7 @@ export const ShoppingMuseV2 = () => {
   const [ttsState, setTtsState] = useState(null);
   const [homeProducts, setHomeProducts] = useState([]);
   const [isLoadingHomeProducts, setIsLoadingHomeProducts] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   
   const isLiveMicRef = useRef(false);
   const isSpeakingRef = useRef(false);
@@ -930,6 +932,18 @@ export const ShoppingMuseV2 = () => {
                                       );
                                     });
                                   }
+                                  if (block.type === 'redirect' && block.data?.type?.toLowerCase() === 'checkout') {
+                                    return (
+                                      <button
+                                        key={bIdx}
+                                        type="button"
+                                        className={styles.placeOrderButton}
+                                        onClick={() => setIsCheckoutOpen(true)}
+                                      >
+                                        <Lock size={16} /> Place order
+                                      </button>
+                                    );
+                                  }
                                   if (block.type === 'redirect' && block.data?.url) {
                                     const buttonLabel = block.data.type
                                       ? block.data.type.charAt(0).toUpperCase() + block.data.type.slice(1).toLowerCase()
@@ -1069,6 +1083,11 @@ export const ShoppingMuseV2 = () => {
                 </div>
               </>
             )}
+            <AnimatePresence>
+              {isCheckoutOpen && (
+                <MuseCheckout onClose={() => setIsCheckoutOpen(false)} onComplete={() => { setIsCheckoutOpen(false); handleClose(); }} />
+              )}
+            </AnimatePresence>
             </motion.div>
         </>
       )}

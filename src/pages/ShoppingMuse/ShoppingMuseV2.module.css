@@ -428,6 +428,28 @@
               }
             }
 
+            .placeOrderButton {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 0.5rem;
+              width: 100%;
+              max-width: 28rem;
+              height: 3rem;
+              margin-top: 0.5rem;
+              background-color: #000;
+              color: var(--color-white);
+              border: none;
+              border-radius: 999px;
+              font-size: 1rem;
+              font-weight: 600;
+              cursor: pointer;
+
+              &:hover {
+                background-color: var(--color-zinc-800);
+              }
+            }
+
             .redirectButton {
               padding: 0.6rem 1rem;
               background-color: var(--color-zinc-900);
